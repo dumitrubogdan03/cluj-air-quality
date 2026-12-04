@@ -4,6 +4,8 @@ This project is a daily data pipeline on **Databricks** that collects the air qu
 
 I made this project to learn how data is processed in Databricks, from the raw data to a table that can be used, and to see if the air pollution in Cluj can be predicted from the days before.
 
+![Dashboard](docs/dashboard.png)
+
 ## Features
 
 - Hourly PM2.5, PM10, temperature, humidity, wind and precipitation for Cluj, from January 2024 untill today
