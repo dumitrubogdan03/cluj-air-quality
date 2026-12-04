@@ -1,13 +1,9 @@
-# Databricks notebook source
-# MAGIC %md
-# MAGIC # 04 - Gold
-# MAGIC Aggregates the clean hourly data by day and by hour of the day.
-
-# COMMAND ----------
+# aggregates the clean hourly data by day and by hour of the day, and saves the CAMS forecast for every day
+from pyspark.sql import SparkSession
 
 from config import DB, MIN_HOURS_PER_DAY
 
-# COMMAND ----------
+spark = SparkSession.builder.getOrCreate()
 
 # one row for every day, the day is used only if it has enough hours with data
 spark.sql(f"""
@@ -26,8 +22,6 @@ spark.sql(f"""
     HAVING COUNT(pm2_5) >= {MIN_HOURS_PER_DAY}
 """)
 
-# COMMAND ----------
-
 # the average PM2.5 for every hour of the day, in the cold months and in the warm ones
 # this shows when the air is the worst during the day (heating in the evening, traffic in the morning)
 spark.sql(f"""
@@ -39,10 +33,7 @@ spark.sql(f"""
     GROUP BY HOUR(time)
     ORDER BY hour
 """)
-
-display(spark.table(f"{DB}.gold_hour_of_day"))
-
-# COMMAND ----------
+spark.table(f"{DB}.gold_hour_of_day").show(24)
 
 # the forecast of CAMS (the european model behind the api), to compare it with my model
 # the job runs at 1 at night, so the file downloaded on a day has, for that day, only the CAMS forecast,

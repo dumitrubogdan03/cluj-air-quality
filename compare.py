@@ -1,13 +1,9 @@
-# Databricks notebook source
-# MAGIC %md
-# MAGIC # 06 - Compare
-# MAGIC Compares, for the same days, my forecast, the CAMS forecast and the naive forecast with what really was.
-
-# COMMAND ----------
+# compares, for the same days, my forecast, the CAMS forecast and the naive forecast with what really was
+from pyspark.sql import SparkSession
 
 from config import DB
 
-# COMMAND ----------
+spark = SparkSession.builder.getOrCreate()
 
 # all the forecasts are made before the day starts, so the comparison is fair
 # naive = the average of the day before
@@ -35,4 +31,4 @@ summary = spark.sql(f"""
 if summary.first().days == 0:
     print("no days to compare yet, the comparison starts after the job runs for a few days")
 else:
-    display(summary)
+    summary.show()

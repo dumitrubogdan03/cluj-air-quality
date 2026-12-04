@@ -1,3 +1,4 @@
+# downloads the air quality and the weather for Cluj from open-meteo and saves the raw json files in the volume
 import json
 import os
 import sys
@@ -32,7 +33,7 @@ def last_day(folder):
     return max(days) if days else None
 
 
-def main(folder=RAW_PATH):
+def main(folder):
     # at the first run nothing is downloaded, so all the history from FIRST_DAY is taken
     # after that, only the days from the last file untill today (plus DAYS_BACK, because the api corects the newest hours)
     end = date.today()
@@ -51,5 +52,12 @@ def main(folder=RAW_PATH):
 
 
 if __name__ == "__main__":
-    # on the laptop it can be run with: python fetch_raw.py raw
-    main(sys.argv[1] if len(sys.argv) > 1 else RAW_PATH)
+    # in databricks it saves in the volume, on the laptop it can be run with: python ingest.py raw
+    folder = sys.argv[1] if len(sys.argv) > 1 else RAW_PATH
+    try:
+        main(folder)
+    except requests.exceptions.RequestException as e:
+        # in databricks free edition the internet access is limited, so if the api cant be reached the job does not stop,
+        # the files can be downloaded on the laptop and uploaded in the volume (see the README)
+        print("open-meteo could not be reached, only the files that are already in the volume will be used")
+        print(e)

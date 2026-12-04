@@ -1,24 +1,17 @@
-# Databricks notebook source
-# MAGIC %md
-# MAGIC # 05 - Forecast
-# MAGIC Predicts the average PM2.5 of the next day with gradient boosting, and checks if it is better than a naive forecast (tomorrow = today).
-# MAGIC Every training is saved in MLflow, with the parameters, the errors and the model.
-
-# COMMAND ----------
-
-# MAGIC %pip install scikit-learn
-
-# COMMAND ----------
-
+# predicts the average PM2.5 of the next day with gradient boosting, and checks if it is better than a naive forecast (tomorrow = today)
+# every training is saved in mlflow, with the parameters, the errors and the model
 from datetime import timedelta
 
 import mlflow
 import mlflow.sklearn
 import pandas as pd
+from pyspark.sql import SparkSession
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error
 
 from config import DB, TEST_FRACTION
+
+spark = SparkSession.builder.getOrCreate()
 
 # what is known at the end of a day, used to predict the next day
 FEATURES = ["pm2_5_avg", "pm2_5_max", "pm10_avg", "pm2_5_7d", "temperature_avg", "humidity_avg",
@@ -28,8 +21,6 @@ PARAMS = {"n_estimators": 200, "learning_rate": 0.05, "max_depth": 3, "random_st
 # the runs are saved in an experiment in my user folder
 user = spark.sql("SELECT current_user()").first()[0]
 mlflow.set_experiment(f"/Users/{user}/cluj-air-quality")
-
-# COMMAND ----------
 
 df = spark.table(f"{DB}.gold_daily").orderBy("day").toPandas()
 df["day"] = pd.to_datetime(df["day"])
@@ -42,8 +33,6 @@ df["month"] = df["day"].dt.month
 df["target"] = df["pm2_5_avg"].shift(-1)
 next_day_ok = (df["day"].shift(-1) - df["day"]).dt.days == 1
 rows = df[next_day_ok].dropna(subset=FEATURES + ["target"])
-
-# COMMAND ----------
 
 # time based split: the model is trained on the past and tested on the last days
 # a random split would let the model see the future, and the result would look better than it is
@@ -68,7 +57,7 @@ with mlflow.start_run(run_name="next_day_pm2_5"):
                   .sort_values("importance", ascending=False))
     mlflow.log_table(importance, "feature_importance.json")
     spark.createDataFrame(importance).write.mode("overwrite").saveAsTable(f"{DB}.gold_feature_importance")
-    display(importance)
+    print(importance.to_string(index=False))
 
     # for the real forecast the model is trained again on all the days, then it predicts tomorrow from the last day
     model.fit(rows[FEATURES], rows["target"])
@@ -78,8 +67,6 @@ with mlflow.start_run(run_name="next_day_pm2_5"):
     prediction = float(model.predict(last[FEATURES])[0])
     forecast_for = (last["day"].iloc[0] + timedelta(days=1)).date()
     mlflow.log_metric("pm2_5_predicted", prediction)
-
-# COMMAND ----------
 
 # if the job runs twice in the same day, the old forecast for that day is deleted, so there is only one
 table = f"{DB}.gold_forecast"
@@ -93,4 +80,4 @@ forecast = pd.DataFrame([{
     "mae_naive": round(mae_naive, 2),
 }])
 spark.createDataFrame(forecast).write.mode("append").saveAsTable(table)
-display(forecast)
+print(forecast.to_string(index=False))

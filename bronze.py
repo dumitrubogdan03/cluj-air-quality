@@ -1,18 +1,14 @@
-# Databricks notebook source
-# MAGIC %md
-# MAGIC # 02 - Bronze
-# MAGIC Loads every new json file from the volume into a Delta table, exactly as it came from the api, one row for every hour.
-
-# COMMAND ----------
-
+# loads every new json file from the volume into a Delta table, exactly as it came from the api, one row for every hour
 import json
 import os
 
+from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType
 
 from config import DB, RAW_PATH, AIR_VARIABLES, WEATHER_VARIABLES
 
+spark = SparkSession.builder.getOrCreate()
 SOURCES = {"air": AIR_VARIABLES, "weather": WEATHER_VARIABLES}
 
 
@@ -29,7 +25,6 @@ def to_rows(hourly, variables):
     columns = [hourly["time"]] + [[None if v is None else float(v) for v in hourly[name]] for name in variables]
     return list(zip(*columns))
 
-# COMMAND ----------
 
 for source, variables in SOURCES.items():
     table = f"{DB}.bronze_{source}"

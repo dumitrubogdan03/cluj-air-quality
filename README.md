@@ -47,15 +47,15 @@ The job runs every night at 1, so the previous day is complete and all the forec
 
 1. Create a free account on [Databricks Free Edition](https://www.databricks.com/learn/free-edition).
 2. In the workspace, create a Git folder from this repository.
-3. Run `00_setup` once. It creates the `workspace.air_quality` schema and the volume for the raw files.
-4. Run the notebooks from `01_ingest` to `06_compare`.
-5. Deploy the daily job and the dashboard from `databricks.yml` (Deploy button in the Git folder).
+3. Run `create_schema.py` once. It creates the `workspace.air_quality` schema and the volume for the raw files.
+4. Deploy the daily job and the dashboard from `databricks.yml` (Deploy button in the Git folder).
+5. Start the job once with **Run now**. It runs `ingest.py`, `bronze.py`, `silver.py`, `gold.py`, `forecast.py` and `compare.py`, one after the other.
 
 In the Free Edition the internet access is limited, so the API can be blocked. In this case the data can be downloaded on the laptop and uploaded in the volume (Catalog → workspace → air_quality → raw → Upload), and the rest of the pipeline works the same:
 
 ```bash
-pip install -r requirements.txt
-python fetch_raw.py raw
+pip install requests
+python ingest.py raw
 ```
 
 ## Limitations

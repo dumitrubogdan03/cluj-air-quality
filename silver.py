@@ -1,15 +1,11 @@
-# Databricks notebook source
-# MAGIC %md
-# MAGIC # 03 - Silver
-# MAGIC Cleans the data: removes the duplicate hours, puts the air and the weather in the same table, removes the wrong values and fills the small holes.
-
-# COMMAND ----------
+# cleans the data: removes the duplicate hours, puts the air and the weather in the same table,
+# removes the wrong values and fills the small holes
+from pyspark.sql import SparkSession
 
 from config import DB, RANGES, MAX_GAP_HOURS, TIMEZONE
 
+spark = SparkSession.builder.getOrCreate()
 VARIABLES = list(RANGES)
-
-# COMMAND ----------
 
 # 1. duplicates
 # every daily run downloads the last days again, so the same hour is in more files
@@ -34,8 +30,6 @@ spark.sql(f"""
     WHERE a.time <= from_utc_timestamp(current_timestamp(), '{TIMEZONE}')
 """)
 
-# COMMAND ----------
-
 # 2. range checks
 # a value outside of its range is a wrong measurement, so it becomes NULL
 wrong = " + ".join(f"SUM(CASE WHEN {v} NOT BETWEEN {low} AND {high} THEN 1 ELSE 0 END)" for v, (low, high) in RANGES.items())
@@ -43,8 +37,6 @@ print("values out of range:", spark.sql(f"SELECT {wrong} AS n FROM joined").firs
 
 checks = ", ".join(f"CASE WHEN {v} BETWEEN {low} AND {high} THEN {v} END AS {v}" for v, (low, high) in RANGES.items())
 spark.sql(f"CREATE OR REPLACE TEMP VIEW checked AS SELECT time, {checks} FROM joined")
-
-# COMMAND ----------
 
 # 3. missing values
 # a missing hour takes the last value from the previous MAX_GAP_HOURS hours (the air does not change much in 3 hours)
@@ -59,9 +51,9 @@ spark.sql(f"""
     FROM checked c
 """)
 
-display(spark.sql(f"""
+spark.sql(f"""
     SELECT COUNT(*) AS hours,
            SUM(CASE WHEN pm2_5_was_missing THEN 1 ELSE 0 END) AS pm2_5_missing,
            SUM(CASE WHEN pm2_5 IS NULL THEN 1 ELSE 0 END) AS pm2_5_still_missing
     FROM {DB}.silver_hourly
-"""))
+""").show()
