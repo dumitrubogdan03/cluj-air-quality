@@ -64,7 +64,8 @@ def main(folder):
 
 if __name__ == "__main__":
     # in databricks it saves in the volume, on the laptop it can be run with: python ingest.py raw
-    folder = sys.argv[1] if len(sys.argv) > 1 else RAW_PATH
+    # when the file is run from the databricks editor, it gets an argument like -f, so that one is ignored
+    folder = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else RAW_PATH
     try:
         main(folder)
     except requests.exceptions.RequestException as e:
