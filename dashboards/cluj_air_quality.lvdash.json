@@ -25,7 +25,7 @@
       "name": "errors",
       "displayName": "Forecast errors",
       "queryLines": [
-        "SELECT ROUND(AVG(ABS(model - actual)), 2) AS mae_model,\n       ROUND(AVG(ABS(cams - actual)), 2) AS mae_cams,\n       ROUND(AVG(ABS(naive - actual)), 2) AS mae_naive\nFROM workspace.air_quality.gold_forecast_comparison"
+        "SELECT f.mae_model, f.mae_naive,\n       (SELECT COUNT(*) FROM workspace.air_quality.gold_forecast_comparison) AS days_compared\nFROM workspace.air_quality.gold_forecast f\nORDER BY f.forecast_for DESC\nLIMIT 1"
       ]
     },
     {
@@ -53,7 +53,7 @@
             "name": "title",
             "multilineTextboxSpec": {
               "lines": [
-                "# Cluj Air Quality",
+                "# Cluj Air Quality\n",
                 "PM2.5 and PM10 in Cluj-Napoca, data from Open-Meteo (CAMS). Values in µg/m³."
               ]
             }
@@ -129,12 +129,12 @@
               "encodings": {
                 "value": {
                   "fieldName": "mae_model",
-                  "displayName": "MAE my model"
+                  "displayName": "MAE my model (test days)"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "MAE my model"
+                "title": "MAE my model (test days)"
               }
             }
           },
@@ -155,8 +155,8 @@
                   "datasetName": "errors",
                   "fields": [
                     {
-                      "name": "mae_cams",
-                      "expression": "`mae_cams`"
+                      "name": "days_compared",
+                      "expression": "`days_compared`"
                     }
                   ],
                   "disaggregated": true
@@ -168,13 +168,13 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "mae_cams",
-                  "displayName": "MAE CAMS"
+                  "fieldName": "days_compared",
+                  "displayName": "Days compared with CAMS"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "MAE CAMS"
+                "title": "Days compared with CAMS"
               }
             }
           },
@@ -209,12 +209,12 @@
               "encodings": {
                 "value": {
                   "fieldName": "mae_naive",
-                  "displayName": "MAE naive"
+                  "displayName": "MAE naive (test days)"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "MAE naive"
+                "title": "MAE naive (test days)"
               }
             }
           },
