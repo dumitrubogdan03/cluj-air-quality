@@ -4,7 +4,7 @@ This project is a daily data pipeline on **Databricks** that collects the air qu
 
 I made this project to learn how data is processed in Databricks, from the raw data to a table that can be used, and to see if the air pollution in Cluj can be predicted from the days before.
 
-![Dashboard](docs/dashboard.png)
+![Dashboard](docs/overview.png)
 
 ## Features
 
@@ -40,6 +40,18 @@ The job runs every night at 1, so the previous day is complete and all the forec
 | `gold_feature_importance` | how much the model uses every variable |
 | `gold_forecast_comparison` | my forecast, CAMS, naive and the real value for every day |
 
+## Results
+
+On the last 213 days, which the model did not see in training, the average error of my forecast is **1.62 µg/m³**, and the naive forecast (tomorrow = today) has **1.92 µg/m³**. So the model makes about 15% smaller errors.
+
+In the cold months the air is the worst in the evening, at 21:00 the PM2.5 is almost 3 times higher than at 14:00, because of the heating of the houses. In the warm months it stays low all day.
+
+![PM2.5 by hour of the day](docs/hour_of_day.png)
+
+The variable the model uses the most is the maximum PM2.5 of the day, followed by the daily average. The weather matters less, because its effect is already seen in the pollution of the same day.
+
+![Feature importance](docs/feature_importance.png)
+
 ## Programming Language and Tools
 
 - **Languages:** Python, SQL
@@ -50,8 +62,9 @@ The job runs every night at 1, so the previous day is complete and all the forec
 1. Create a free account on [Databricks Free Edition](https://www.databricks.com/learn/free-edition).
 2. In the workspace, create a Git folder from this repository.
 3. Run `create_schema.py` once. It creates the `workspace.air_quality` schema and the volume for the raw files.
-4. Deploy the daily job and the dashboard from `databricks.yml` (Deploy button in the Git folder).
-5. Start the job once with **Run now**. It runs `ingest.py`, `bronze.py`, `silver.py`, `gold.py`, `forecast.py` and `compare.py`, one after the other.
+4. Create the daily job, with the code taken directly from this repository, from `databricks.yml` (Deploy button in the Git folder) or by hand in Jobs & Pipelines: six Python script tasks, `ingest.py`, `bronze.py`, `silver.py`, `gold.py`, `forecast.py` and `compare.py`, one after the other, every day at 01:00.
+5. Start the job once with **Run now**.
+6. Import the dashboard from `dashboards/cluj_air_quality.lvdash.json` (Dashboards → Import dashboard from file).
 
 In the Free Edition the internet access is limited, so the API can be blocked. In this case the data can be downloaded on the laptop and uploaded in the volume (Catalog → workspace → air_quality → raw → Upload), and the rest of the pipeline works the same:
 
