@@ -16,11 +16,11 @@ SOURCES = {
 spark = SparkSession.builder.getOrCreate()
 
 
-def loaded_files(table):
-    # the names of the files that are already in the table, so a file is not loaded twice
-    if not spark.catalog.tableExists(table):
+def loaded_files(table_name):
+    # the names of the files that are already in the table_name, so a file is not loaded twice
+    if not spark.catalog.tableExists(table_name):
         return set()
-    return {row.source_file for row in spark.table(table).select("source_file").distinct().collect()}
+    return {row.source_file for row in spark.table(table_name).select("source_file").distinct().collect()}
 
 
 def to_rows(hourly, variables):
@@ -31,9 +31,9 @@ def to_rows(hourly, variables):
 
 
 for source, variables in SOURCES.items():
-    table = f"{DB}.bronze_{source}"
+    table_name = f"{DB}.bronze_{source}"
     schema = StructType([StructField("time", StringType())] + [StructField(v, DoubleType()) for v in variables])
-    done = loaded_files(table)
+    done = loaded_files(table_name)
 
     for name in sorted(os.listdir(RAW_PATH)):
         if not name.startswith(source + "_") or name in done:
@@ -45,5 +45,5 @@ for source, variables in SOURCES.items():
               .withColumn("time", F.to_timestamp("time"))
               .withColumn("source_file", F.lit(name))
               .withColumn("ingested_at", F.current_timestamp()))
-        df.write.mode("append").saveAsTable(table)
-        print(name, "->", table, df.count(), "rows")
+        df.write.mode("append").saveAsTable(table_name)
+        print(name, "->", table_name, df.count(), "rows")

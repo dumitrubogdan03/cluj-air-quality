@@ -3,6 +3,7 @@ import json
 import os
 import sys
 from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -47,12 +48,14 @@ def last_day(folder):
 def main(folder):
     # at the first run nothing is downloaded, so all the history from FIRST_DAY is taken
     # after that, only the days from the last file untill today (plus DAYS_BACK, because the api corects the newest hours)
-    end = date.today()
+    # the databricks servers are in UTC, so the time is taken for Romania, otherwise at 1 at night it would still be yesterday
+    now = datetime.now(ZoneInfo(TIMEZONE))
+    end = now.date()
     last = last_day(folder)
     start = date.fromisoformat(FIRST_DAY) if last is None else last - timedelta(days=DAYS_BACK)
 
     os.makedirs(folder, exist_ok=True)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")  # so two runs in the same day dont overwrite each other
+    stamp = now.strftime("%Y%m%d-%H%M%S")  # so two runs in the same day dont overwrite each other
 
     for source, url, variables in [("air", AIR_URL, AIR_VARIABLES), ("weather", WEATHER_URL, WEATHER_VARIABLES)]:
         data = download(url, variables, start.isoformat(), end.isoformat())

@@ -19,15 +19,15 @@ FEATURES = ["pm2_5_avg", "pm2_5_max", "pm10_avg", "pm2_5_7d", "temperature_avg",
             "wind_avg", "precipitation_sum", "weekday", "month"]
 PARAMS = {"n_estimators": 200, "learning_rate": 0.05, "max_depth": 3, "random_state": 0}
 
-# the runs are saved in an experiment in my user folder
+# the runs are saved in an experiment in my user folder (not with the same name as the git folder, there can't be two with the same name)
 user = spark.sql("SELECT current_user()").first()[0]
-mlflow.set_experiment(f"/Users/{user}/cluj-air-quality")
+mlflow.set_experiment(f"/Users/{user}/cluj-air-quality-forecast")
 
 df = spark.table(f"{DB}.gold_daily").orderBy("day").toPandas()
 df["day"] = pd.to_datetime(df["day"])
 df["pm2_5_7d"] = df["pm2_5_avg"].rolling(7).mean()  # average of the last 7 days
-df["weekday"] = df["day"].dt.dayofweek
-df["month"] = df["day"].dt.month
+df["weekday"] = df["day"].dt.dayofweek.astype(float)  # float, so mlflow does not complain about integer columns
+df["month"] = df["day"].dt.month.astype(float)
 
 # the target is the average PM2.5 of the next day
 # if a day is missing, the next row is not tomorrow anymore, so those rows are not used
@@ -62,7 +62,7 @@ with mlflow.start_run(run_name="next_day_pm2_5"):
 
     # for the real forecast the model is trained again on all the days, then it predicts tomorrow from the last day
     model.fit(rows[FEATURES], rows["target"])
-    mlflow.sklearn.log_model(model, "model", input_example=rows[FEATURES].head(3))
+    mlflow.sklearn.log_model(model, name="model", input_example=rows[FEATURES].head(3))
 
     last = df.dropna(subset=FEATURES).iloc[[-1]]
     prediction = float(model.predict(last[FEATURES])[0])
@@ -70,9 +70,9 @@ with mlflow.start_run(run_name="next_day_pm2_5"):
     mlflow.log_metric("pm2_5_predicted", prediction)
 
 # if the job runs twice in the same day, the old forecast for that day is deleted, so there is only one
-table = f"{DB}.gold_forecast"
-if spark.catalog.tableExists(table):
-    spark.sql(f"DELETE FROM {table} WHERE forecast_for = DATE'{forecast_for}'")
+table_name = f"{DB}.gold_forecast"
+if spark.catalog.tableExists(table_name):
+    spark.sql(f"DELETE FROM {table_name} WHERE forecast_for = DATE'{forecast_for}'")
 
 forecast = pd.DataFrame([{
     "forecast_for": forecast_for,
@@ -80,5 +80,5 @@ forecast = pd.DataFrame([{
     "mae_model": round(mae_model, 2),
     "mae_naive": round(mae_naive, 2),
 }])
-spark.createDataFrame(forecast).write.mode("append").saveAsTable(table)
+spark.createDataFrame(forecast).write.mode("append").saveAsTable(table_name)
 print(forecast.to_string(index=False))
