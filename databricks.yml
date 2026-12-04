@@ -10,7 +10,7 @@ variables:
 
 resources:
   jobs:
-    cluj_air_quality:
+    daily_job:
       name: cluj-air-quality-daily
       schedule:
         # at 1 at night, so the previous day is complete and the CAMS forecast for the new day is made before the day starts
@@ -62,7 +62,7 @@ resources:
             python_file: ./compare.py
 
   dashboards:
-    cluj_air_quality:
+    air_quality_dashboard:
       display_name: Cluj Air Quality
       file_path: ./dashboards/cluj_air_quality.lvdash.json
       warehouse_id: ${var.warehouse_id}
