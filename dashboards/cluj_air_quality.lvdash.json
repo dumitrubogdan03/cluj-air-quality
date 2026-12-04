@@ -1,0 +1,515 @@
+{
+  "datasets": [
+    {
+      "name": "daily",
+      "displayName": "Daily",
+      "queryLines": [
+        "SELECT day, pm2_5_avg, pm10_avg FROM workspace.air_quality.gold_daily ORDER BY day"
+      ]
+    },
+    {
+      "name": "hours",
+      "displayName": "Hour of day",
+      "queryLines": [
+        "SELECT hour, pm2_5_cold_months, pm2_5_warm_months FROM workspace.air_quality.gold_hour_of_day ORDER BY hour"
+      ]
+    },
+    {
+      "name": "comparison",
+      "displayName": "Forecast comparison",
+      "queryLines": [
+        "SELECT day, actual, model, cams, naive FROM workspace.air_quality.gold_forecast_comparison ORDER BY day"
+      ]
+    },
+    {
+      "name": "errors",
+      "displayName": "Forecast errors",
+      "queryLines": [
+        "SELECT ROUND(AVG(ABS(model - actual)), 2) AS mae_model,\n       ROUND(AVG(ABS(cams - actual)), 2) AS mae_cams,\n       ROUND(AVG(ABS(naive - actual)), 2) AS mae_naive\nFROM workspace.air_quality.gold_forecast_comparison"
+      ]
+    },
+    {
+      "name": "next",
+      "displayName": "Next forecast",
+      "queryLines": [
+        "SELECT pm2_5_predicted, forecast_for FROM workspace.air_quality.gold_forecast ORDER BY forecast_for DESC LIMIT 1"
+      ]
+    },
+    {
+      "name": "importance",
+      "displayName": "Feature importance",
+      "queryLines": [
+        "SELECT feature, ROUND(importance, 3) AS importance FROM workspace.air_quality.gold_feature_importance ORDER BY importance DESC"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Cluj Air Quality",
+                "PM2.5 and PM10 in Cluj-Napoca, data from Open-Meteo (CAMS). Values in µg/m³."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "next_forecast",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "next",
+                  "fields": [
+                    {
+                      "name": "pm2_5_predicted",
+                      "expression": "`pm2_5_predicted`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "pm2_5_predicted",
+                  "displayName": "PM2.5 forecast for the next day"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PM2.5 forecast for the next day"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "mae_model",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "errors",
+                  "fields": [
+                    {
+                      "name": "mae_model",
+                      "expression": "`mae_model`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "mae_model",
+                  "displayName": "MAE my model"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "MAE my model"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "mae_cams",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "errors",
+                  "fields": [
+                    {
+                      "name": "mae_cams",
+                      "expression": "`mae_cams`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "mae_cams",
+                  "displayName": "MAE CAMS"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "MAE CAMS"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "mae_naive",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "errors",
+                  "fields": [
+                    {
+                      "name": "mae_naive",
+                      "expression": "`mae_naive`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "mae_naive",
+                  "displayName": "MAE naive"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "MAE naive"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "daily_chart",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "daily",
+                  "fields": [
+                    {
+                      "name": "day",
+                      "expression": "`day`"
+                    },
+                    {
+                      "name": "pm2_5_avg",
+                      "expression": "`pm2_5_avg`"
+                    },
+                    {
+                      "name": "pm10_avg",
+                      "expression": "`pm10_avg`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "day",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "day"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "µg/m³"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "pm2_5_avg",
+                      "displayName": "PM2.5"
+                    },
+                    {
+                      "fieldName": "pm10_avg",
+                      "displayName": "PM10"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Daily average"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "hours_chart",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hours",
+                  "fields": [
+                    {
+                      "name": "hour",
+                      "expression": "`hour`"
+                    },
+                    {
+                      "name": "pm2_5_cold_months",
+                      "expression": "`pm2_5_cold_months`"
+                    },
+                    {
+                      "name": "pm2_5_warm_months",
+                      "expression": "`pm2_5_warm_months`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "hour",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "hour"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "µg/m³"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "pm2_5_cold_months",
+                      "displayName": "Cold months (Nov-Mar)"
+                    },
+                    {
+                      "fieldName": "pm2_5_warm_months",
+                      "displayName": "Warm months (Apr-Oct)"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PM2.5 by hour of the day"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "importance_chart",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "importance",
+                  "fields": [
+                    {
+                      "name": "feature",
+                      "expression": "`feature`"
+                    },
+                    {
+                      "name": "importance",
+                      "expression": "`importance`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "feature",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "feature"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "importance"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "importance",
+                      "displayName": "Importance"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "What the model uses the most"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 12,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "comparison_chart",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "comparison",
+                  "fields": [
+                    {
+                      "name": "day",
+                      "expression": "`day`"
+                    },
+                    {
+                      "name": "actual",
+                      "expression": "`actual`"
+                    },
+                    {
+                      "name": "model",
+                      "expression": "`model`"
+                    },
+                    {
+                      "name": "cams",
+                      "expression": "`cams`"
+                    },
+                    {
+                      "name": "naive",
+                      "expression": "`naive`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "day",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "day"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "µg/m³"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "actual",
+                      "displayName": "Actual"
+                    },
+                    {
+                      "fieldName": "model",
+                      "displayName": "My model"
+                    },
+                    {
+                      "fieldName": "cams",
+                      "displayName": "CAMS"
+                    },
+                    {
+                      "fieldName": "naive",
+                      "displayName": "Naive"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Next day forecast vs actual"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ]
+    }
+  ]
+}

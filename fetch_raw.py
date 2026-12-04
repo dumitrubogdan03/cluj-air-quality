@@ -1,0 +1,55 @@
+import json
+import os
+import sys
+from datetime import date, datetime, timedelta
+
+import requests
+
+from config import (LATITUDE, LONGITUDE, TIMEZONE, AIR_URL, WEATHER_URL, AIR_VARIABLES,
+                    WEATHER_VARIABLES, FIRST_DAY, DAYS_BACK, RAW_PATH)
+
+
+def download(url, variables, start, end):
+    # one request gives every hour between start and end, one list for each variable
+    params = {
+        "latitude": LATITUDE,
+        "longitude": LONGITUDE,
+        "hourly": ",".join(variables),
+        "start_date": start,
+        "end_date": end,
+        "timezone": TIMEZONE,
+    }
+    response = requests.get(url, params=params, timeout=60)
+    response.raise_for_status()  # stops here if the api returns an error
+    return response.json()
+
+
+def last_day(folder):
+    # the last day that is already downloaded, taken from the file names (air_<start>_<end>_<time>.json)
+    if not os.path.exists(folder):
+        return None
+    days = [date.fromisoformat(name.split("_")[2]) for name in os.listdir(folder) if name.endswith(".json")]
+    return max(days) if days else None
+
+
+def main(folder=RAW_PATH):
+    # at the first run nothing is downloaded, so all the history from FIRST_DAY is taken
+    # after that, only the days from the last file untill today (plus DAYS_BACK, because the api corects the newest hours)
+    end = date.today()
+    last = last_day(folder)
+    start = date.fromisoformat(FIRST_DAY) if last is None else last - timedelta(days=DAYS_BACK)
+
+    os.makedirs(folder, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")  # so two runs in the same day dont overwrite each other
+
+    for source, url, variables in [("air", AIR_URL, AIR_VARIABLES), ("weather", WEATHER_URL, WEATHER_VARIABLES)]:
+        data = download(url, variables, start.isoformat(), end.isoformat())
+        path = os.path.join(folder, f"{source}_{start}_{end}_{stamp}.json")
+        with open(path, "w") as f:
+            json.dump(data, f)
+        print("saved", path, len(data["hourly"]["time"]), "hours")
+
+
+if __name__ == "__main__":
+    # on the laptop it can be run with: python fetch_raw.py raw
+    main(sys.argv[1] if len(sys.argv) > 1 else RAW_PATH)

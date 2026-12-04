@@ -1,0 +1,58 @@
+# the daily job and the dashboard, they can be deployed from the databricks workspace (Deploy button in the git folder) or with: databricks bundle deploy
+bundle:
+  name: cluj-air-quality
+
+variables:
+  warehouse_id:
+    description: the sql warehouse for the dashboard (free edition has one already made)
+    lookup:
+      warehouse: "Serverless Starter Warehouse"
+
+resources:
+  jobs:
+    cluj_air_quality:
+      name: cluj-air-quality-daily
+      schedule:
+        # at 1 at night, so the previous day is complete and the CAMS forecast for the new day is made before the day starts
+        quartz_cron_expression: "0 0 1 * * ?"
+        timezone_id: Europe/Bucharest
+      # no cluster is set, so the tasks run on serverless (the only compute in free edition)
+      tasks:
+        - task_key: ingest
+          notebook_task:
+            notebook_path: ./01_ingest.py
+        - task_key: bronze
+          depends_on:
+            - task_key: ingest
+          notebook_task:
+            notebook_path: ./02_bronze.py
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ./03_silver.py
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ./04_gold.py
+        - task_key: forecast
+          depends_on:
+            - task_key: gold
+          notebook_task:
+            notebook_path: ./05_forecast.py
+        - task_key: compare
+          depends_on:
+            - task_key: forecast
+          notebook_task:
+            notebook_path: ./06_compare.py
+
+  dashboards:
+    cluj_air_quality:
+      display_name: Cluj Air Quality
+      file_path: ./dashboards/cluj_air_quality.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+
+targets:
+  dev:
+    default: true
