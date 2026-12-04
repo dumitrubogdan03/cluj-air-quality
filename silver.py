@@ -2,7 +2,19 @@
 # removes the wrong values and fills the small holes
 from pyspark.sql import SparkSession
 
-from config import DB, RANGES, MAX_GAP_HOURS, TIMEZONE
+DB = "workspace.air_quality"
+TIMEZONE = "Europe/Bucharest"
+
+# a value outside of its range is a wrong measurement, so it is treated as missing
+RANGES = {
+    "pm2_5": (0, 500),
+    "pm10": (0, 1000),
+    "temperature_2m": (-40, 50),
+    "relative_humidity_2m": (0, 100),
+    "wind_speed_10m": (0, 200),
+    "precipitation": (0, 200),
+}
+MAX_GAP_HOURS = 3  # a hole of maximum 3 hours is filled with the last known value
 
 spark = SparkSession.builder.getOrCreate()
 VARIABLES = list(RANGES)

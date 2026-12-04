@@ -1,7 +1,8 @@
 # aggregates the clean hourly data by day and by hour of the day, and saves the CAMS forecast for every day
 from pyspark.sql import SparkSession
 
-from config import DB, MIN_HOURS_PER_DAY
+DB = "workspace.air_quality"
+MIN_HOURS_PER_DAY = 18  # a day with less hours than this is not used, the average would not be correct
 
 spark = SparkSession.builder.getOrCreate()
 

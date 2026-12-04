@@ -1,7 +1,7 @@
 # compares, for the same days, my forecast, the CAMS forecast and the naive forecast with what really was
 from pyspark.sql import SparkSession
 
-from config import DB
+DB = "workspace.air_quality"
 
 spark = SparkSession.builder.getOrCreate()
 

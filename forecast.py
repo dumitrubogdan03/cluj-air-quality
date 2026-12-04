@@ -9,7 +9,8 @@ from pyspark.sql import SparkSession
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error
 
-from config import DB, TEST_FRACTION
+DB = "workspace.air_quality"
+TEST_FRACTION = 0.2  # the last 20% of the days are used to test the forecast
 
 spark = SparkSession.builder.getOrCreate()
 

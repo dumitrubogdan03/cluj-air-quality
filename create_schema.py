@@ -1,7 +1,7 @@
 # creates the schema and the volume for the raw files, it only needs to be run once
 from pyspark.sql import SparkSession
 
-from config import DB
+DB = "workspace.air_quality"  # in databricks free edition the catalog is called workspace
 
 spark = SparkSession.builder.getOrCreate()
 

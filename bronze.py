@@ -6,10 +6,14 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType
 
-from config import DB, RAW_PATH, AIR_VARIABLES, WEATHER_VARIABLES
+DB = "workspace.air_quality"
+RAW_PATH = "/Volumes/workspace/air_quality/raw"
+SOURCES = {
+    "air": ["pm10", "pm2_5"],
+    "weather": ["temperature_2m", "relative_humidity_2m", "wind_speed_10m", "precipitation"],
+}
 
 spark = SparkSession.builder.getOrCreate()
-SOURCES = {"air": AIR_VARIABLES, "weather": WEATHER_VARIABLES}
 
 
 def loaded_files(table):

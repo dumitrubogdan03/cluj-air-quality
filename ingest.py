@@ -6,8 +6,19 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-from config import (LATITUDE, LONGITUDE, TIMEZONE, AIR_URL, WEATHER_URL, AIR_VARIABLES,
-                    WEATHER_VARIABLES, FIRST_DAY, DAYS_BACK, RAW_PATH)
+LATITUDE = 46.77  # Cluj-Napoca
+LONGITUDE = 23.59
+TIMEZONE = "Europe/Bucharest"
+
+# open-meteo has one api for the air quality and one for the weather
+AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
+WEATHER_URL = "https://historical-forecast-api.open-meteo.com/v1/forecast"
+AIR_VARIABLES = ["pm10", "pm2_5"]
+WEATHER_VARIABLES = ["temperature_2m", "relative_humidity_2m", "wind_speed_10m", "precipitation"]
+
+FIRST_DAY = "2024-01-01"  # the first run downloads everything from this day (backfill)
+DAYS_BACK = 2  # every run downloads the last 2 days again, because the newest hours are corected later by the api
+RAW_PATH = "/Volumes/workspace/air_quality/raw"  # the volume where the json files from the api are saved
 
 
 def download(url, variables, start, end):
